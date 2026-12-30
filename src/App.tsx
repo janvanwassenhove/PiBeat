@@ -18,8 +18,10 @@ import CuePanel from "./components/CuePanel";
 import UserSamplePanel from "./components/UserSamplePanel";
 import BandControlPanel from "./components/BandControlPanel";
 import UpdateBanner from "./components/UpdateBanner";
+import AiAppsPanel from "./components/AiAppsPanel";
 import { useStore, AppTheme } from "./store";
 import { useShallow } from "zustand/react/shallow";
+import { startMcpBridge } from "./mcpBridge";
 import "./App.css";
 
 const THEMES: { id: AppTheme; label: string; colors: [string, string, string] }[] = [
@@ -178,6 +180,10 @@ const AboutModal: React.FC<{ open: boolean; onClose: () => void }> = ({ open, on
           <a href="https://github.com/janvanwassenhove/PiBeat" onClick={handleLink('https://github.com/janvanwassenhove/PiBeat')}>GitHub</a>
         </div>
         <div className="about-copyright">© 2025–2026 Jan Van Wassenhove</div>
+        <div className="about-section">
+          <h3 className="about-section-title">AI apps</h3>
+          <AiAppsPanel />
+        </div>
         <div className="about-update">
           <button className="about-check-btn" onClick={checkUpdates} disabled={checking}>
             {checking ? 'Checking…' : 'Check for updates'}
@@ -241,6 +247,9 @@ const App: React.FC = () => {
     }, 1000);
     return () => clearInterval(interval);
   }, [fetchSamples, fetchStatus, loadUserSamplesDir]);
+
+  // Mirror buffers into Rust and carry out what a connected AI app asks.
+  useEffect(() => startMcpBridge(), []);
 
   // Global keyboard shortcuts (capture phase so they fire before Monaco Editor)
   // Uses useStore.getState() to avoid stale closures and e.code for reliable key detection on Windows

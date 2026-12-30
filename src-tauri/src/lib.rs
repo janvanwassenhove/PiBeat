@@ -1,4 +1,6 @@
+pub mod ai_connect;
 pub mod audio;
+pub mod bridge;
 #[macro_use]
 pub mod trace;
 pub mod updater;
@@ -4158,6 +4160,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(app_state.clone())
         .manage(Arc::new(UpdateState::default()))
+        .manage(Arc::new(BridgeState::default()))
         .setup(move |app| {
             // Auto-update: background check shortly after launch, then every
             // four hours. Staging happens silently; the UI only hears about it
@@ -4272,6 +4275,12 @@ pub fn run() {
             dismiss_update,
             get_app_version,
             open_releases_page,
+            sync_buffers,
+            bridge_status,
+            start_bridge,
+            stop_bridge,
+            set_ai_app_connected,
+            ai_app_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -4615,4 +4624,229 @@ fn open_releases_page(app: tauri::AppHandle) -> Result<(), String> {
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| e.to_string())
+}
+
+// ============================================================================
+// MCP bridge — see src/bridge.rs and src-tauri/mcp/
+//
+// Reads answer straight from the engine here. Writes and playback are emitted
+// to the frontend instead, because the editor owns the buffers and its own
+// runCode() keeps the UI (playing buffer, highlighting, timeline) in step —
+// the same route the global shortcuts already take. A second path into
+// playback would be a second thing to keep correct.
+// ============================================================================
+
+use bridge::{BridgeError, BridgeRequest, BridgeState, CodeBuffer};
+
+/// Mirror the editor's buffers into Rust so an AI app can read them.
+/// Called by the frontend whenever buffers or the active buffer change.
+#[tauri::command]
+fn sync_buffers(
+    buffers: Vec<CodeBuffer>,
+    active_id: Option<i64>,
+    bridge: tauri::State<Arc<BridgeState>>,
+) {
+    *bridge.buffers.lock() = buffers;
+    *bridge.active_buffer.lock() = active_id;
+}
+
+/// Is an AI app able to reach this PiBeat, and on which port?
+#[tauri::command]
+fn bridge_status(bridge: tauri::State<Arc<BridgeState>>) -> serde_json::Value {
+    serde_json::json!({
+        "running": bridge.is_running(),
+        "port": bridge.port(),
+    })
+}
+
+/// Turn the bridge on. Idempotent; returns the port.
+#[tauri::command]
+fn start_bridge(
+    app: tauri::AppHandle,
+    state: tauri::State<Arc<AppState>>,
+    bridge: tauri::State<Arc<BridgeState>>,
+) -> Result<u16, String> {
+    let config_dir = ai_connect::config_dir(&app)?;
+    let app_state = Arc::clone(&*state);
+    let bridge_state = Arc::clone(&*bridge);
+    let handle = app.clone();
+    bridge::start(Arc::clone(&*bridge), config_dir, move |req| {
+        handle_bridge_request(req, &handle, &app_state, &bridge_state)
+    })
+}
+
+/// Turn the bridge off and stop advertising a port that no longer answers.
+#[tauri::command]
+fn stop_bridge(app: tauri::AppHandle) -> Result<(), String> {
+    let config_dir = ai_connect::config_dir(&app)?;
+    bridge::clear_endpoint_file(&config_dir);
+    Ok(())
+}
+
+fn handle_bridge_request(
+    request: BridgeRequest,
+    app: &tauri::AppHandle,
+    state: &Arc<AppState>,
+    bridge: &Arc<BridgeState>,
+) -> Result<serde_json::Value, BridgeError> {
+    use tauri::Emitter;
+
+    match request {
+        BridgeRequest::Status => {
+            let (engine_playing, volume, bpm) = state.engine.get_state_snapshot();
+            let playing = engine_playing || state.playback_start.lock().is_some();
+            Ok(serde_json::json!({
+                "version": app.package_info().version.to_string(),
+                "playing": playing,
+                "bpm": bpm,
+                "volume": volume,
+                "active_buffer": *bridge.active_buffer.lock(),
+                "buffer_count": bridge.buffers.lock().len(),
+            }))
+        }
+
+        BridgeRequest::ListBuffers => Ok(serde_json::json!({
+            "active_buffer": *bridge.active_buffer.lock(),
+            "buffers": *bridge.buffers.lock(),
+        })),
+
+        BridgeRequest::SetBuffer { id, name, code } => {
+            // The editor applies this and syncs back; we do not write the
+            // mirror here, or a failed apply would leave Rust claiming a
+            // change the user never saw.
+            app.emit(
+                "mcp-apply",
+                serde_json::json!({
+                    "action": "set_buffer", "id": id, "name": name, "code": code
+                }),
+            )
+            .map_err(|e| BridgeError::new(format!("cannot reach the editor: {e}")))?;
+            Ok(serde_json::json!({
+                "ok": true,
+                "note": "the editor is applying this; call list_buffers to confirm"
+            }))
+        }
+
+        BridgeRequest::Validate { code } => {
+            // Pure parse — no audio, no UI. This is the one tool that tells an
+            // AI app whether PiBeat will accept what it wrote.
+            match validate_and_parse(&code) {
+                Ok(result) => {
+                    let warnings: Vec<String> = result
+                        .warnings
+                        .iter()
+                        .map(|w| {
+                            if w.line > 0 {
+                                format!("Line {}: {} — '{}'", w.line, w.message, w.source_text)
+                            } else {
+                                format!("{} — '{}'", w.message, w.source_text)
+                            }
+                        })
+                        .collect();
+                    let events = commands_to_audio(&result.commands, 120.0).len();
+                    Ok(serde_json::json!({
+                        "ok": true,
+                        "warnings": warnings,
+                        "top_level_commands": result.commands.len(),
+                        "scheduled_events": events,
+                    }))
+                }
+                Err(e) => Ok(serde_json::json!({ "ok": false, "error": e })),
+            }
+        }
+
+        BridgeRequest::Run { code } => {
+            app.emit(
+                "mcp-apply",
+                serde_json::json!({ "action": "run", "code": code }),
+            )
+            .map_err(|e| BridgeError::new(format!("cannot reach the editor: {e}")))?;
+            Ok(serde_json::json!({
+                "ok": true,
+                "note": "playing; call get_logs for what the engine said"
+            }))
+        }
+
+        BridgeRequest::Stop => {
+            app.emit("mcp-apply", serde_json::json!({ "action": "stop" }))
+                .map_err(|e| BridgeError::new(format!("cannot reach the editor: {e}")))?;
+            Ok(serde_json::json!({ "ok": true }))
+        }
+
+        BridgeRequest::Logs { limit } => {
+            let logs = state.log_messages.lock();
+            let take = limit.unwrap_or(50).min(500);
+            let start = logs.len().saturating_sub(take);
+            Ok(serde_json::json!({ "logs": &logs[start..] }))
+        }
+
+        BridgeRequest::Assets { query } => {
+            let samples = sample::list_samples(&state.samples_dir.to_string_lossy());
+            let needle = query.as_deref().map(|q| q.to_ascii_lowercase());
+            let names: Vec<String> = samples
+                .into_iter()
+                .map(|s| s.name)
+                .filter(|n| {
+                    needle
+                        .as_deref()
+                        .map_or(true, |q| n.to_ascii_lowercase().contains(q))
+                })
+                .collect();
+            let synths: Vec<&str> = audio::sc_synthdefs::SYNTH_NAMES
+                .iter()
+                .copied()
+                .filter(|n| {
+                    needle
+                        .as_deref()
+                        .map_or(true, |q| n.to_ascii_lowercase().contains(q))
+                })
+                .collect();
+            Ok(serde_json::json!({ "samples": names, "synths": synths }))
+        }
+    }
+}
+
+/// Connect or disconnect an AI app, and start the bridge when connecting.
+///
+/// Connecting without the bridge running would write a config entry pointing
+/// at a port that answers nothing, which looks like a broken connection.
+#[tauri::command]
+fn set_ai_app_connected(
+    app_kind: ai_connect::AiApp,
+    connected: bool,
+    app: tauri::AppHandle,
+    state: tauri::State<Arc<AppState>>,
+    bridge: tauri::State<Arc<BridgeState>>,
+) -> Result<(), String> {
+    let config_dir = ai_connect::config_dir(&app)?;
+    if connected {
+        let app_state = Arc::clone(&*state);
+        let bridge_state = Arc::clone(&*bridge);
+        let handle = app.clone();
+        bridge::start(Arc::clone(&*bridge), config_dir.clone(), move |req| {
+            handle_bridge_request(req, &handle, &app_state, &bridge_state)
+        })?;
+    }
+    ai_connect::set_connected(app_kind, connected, &config_dir)
+}
+
+/// Which AI apps are installed, and which are connected.
+#[tauri::command]
+fn ai_app_status(bridge: tauri::State<Arc<BridgeState>>) -> serde_json::Value {
+    let apps: Vec<serde_json::Value> = ai_connect::status()
+        .into_iter()
+        .map(|(kind, installed, connected)| {
+            serde_json::json!({
+                "app": kind,
+                "label": kind.label(),
+                "installed": installed,
+                "connected": connected,
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "apps": apps,
+        "bridge_running": bridge.is_running(),
+        "mcp_available": ai_connect::mcp_executable().is_ok(),
+    })
 }

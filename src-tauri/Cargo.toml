@@ -4,6 +4,9 @@ version = "0.3.1"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"
+# The MCP server is its own crate so the app keeps exactly one binary
+# target — see the crate_ships_exactly_one_binary test.
+exclude = ["mcp"]
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -37,4 +40,5 @@ rosc = "0.10"
 tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2.3.1"
 ureq = { version = "3.3.0", features = ["json"] }
+tiny_http = "0.12.2"
 
