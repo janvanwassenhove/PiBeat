@@ -27,6 +27,11 @@ Welcome to the PiBeat documentation! This directory contains comprehensive guide
   - Smart context management
   - Retry logic with exponential backoff
 
+- **[MCP.md](MCP.md)** - Drive PiBeat from your own AI subscription
+  - Connect Claude, ChatGPT/Codex or Antigravity in one click
+  - The nine tools an AI app gets, and what it cannot do
+  - Why the bridge is live rather than file-based
+
 - **[AUTO_UPDATE.md](AUTO_UPDATE.md)** - In-app update notifications
   - How the background check, silent download and install banner work
   - Platform support (full on Windows, check-only on macOS/Linux)

@@ -12,6 +12,19 @@ use std::path::Path;
 /// `attack_level` and `decay_level` behave as documented.
 pub const SYNTHDEF_VERSION: &str = "4";
 
+/// Every synth name `use_synth` accepts, for asset search.
+///
+/// Kept beside `synthdef_name` so a synth added there without a name here is
+/// obvious: an AI app that cannot see a synth will never use it.
+pub const SYNTH_NAMES: &[&str] = &[
+    "beep", "sine", "saw", "square", "tri", "noise", "pulse", "super_saw",
+    "dsaw", "dpulse", "dtri", "fm", "mod_fm", "mod_sine", "mod_saw",
+    "mod_dsaw", "mod_tri", "mod_pulse", "tb303", "prophet", "zawa", "blade",
+    "tech_saws", "hoover", "pluck", "piano", "pretty_bell", "dull_bell",
+    "hollow", "dark_ambience", "growl", "chiplead", "chipbass", "chipnoise",
+    "bnoise", "pnoise", "gnoise", "cnoise", "subpulse", "gabberkick",
+];
+
 /// Map our OscillatorType enum to the SC SynthDef name
 pub fn synthdef_name(synth_type: &super::synth::OscillatorType) -> &'static str {
     use super::synth::OscillatorType::*;

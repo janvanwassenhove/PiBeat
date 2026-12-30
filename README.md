@@ -50,6 +50,7 @@ Comprehensive documentation is available in the [docs/](docs/) folder:
 
 - **[Agent Guide](docs/AGENT_GUIDE.md)** - Set up and use the AI agent (OpenAI, Anthropic, Local)
 - **[Debugging Guide](docs/DEBUGGING_AGENT.md)** - Troubleshoot API and agent issues
+- **[MCP / your own AI subscription](docs/MCP.md)** - Drive PiBeat from Claude, ChatGPT or Antigravity
 - **[Auto-Update](docs/AUTO_UPDATE.md)** - In-app update notifications and how they work
 - **[Parser Limitations](docs/PARSER_LIMITATIONS.md)** - Supported Sonic Pi features
 - **[Reactive Agent Features](docs/REACTIVE_AGENT_FEATURES.md)** - Advanced agent capabilities
@@ -92,6 +93,7 @@ The name subtly nods to the mathematical precision behind Sonic Pi (π), while "
 - ✅ **50+ scales and 20+ chord types** for music theory
 - ✅ **Pattern generation** with rings, spreads (Euclidean rhythms), randomization
 - ✅ **Auto-update** - new versions download in the background and install in one click
+- ✅ **Use your own AI subscription** - drive PiBeat from Claude, ChatGPT/Codex or Antigravity over MCP
 
 ## 🔧 Development
 

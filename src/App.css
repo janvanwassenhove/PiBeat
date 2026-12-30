@@ -5226,6 +5226,86 @@ body {
   margin-bottom: 20px;
 }
 
+/* ── AI apps (Settings > About) ────────────────────────────────────────── */
+.about-section {
+  margin: 14px 0 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+  text-align: left;
+}
+
+.about-section-title {
+  margin: 0 0 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.ai-apps-hint {
+  margin: 0 0 10px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ai-apps-foot { margin: 10px 0 0; }
+
+.ai-apps-warning {
+  margin: 0 0 10px;
+  padding: 6px 8px;
+  border-left: 2px solid var(--accent-orange);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ai-apps-list { list-style: none; margin: 0; padding: 0; }
+
+.ai-apps-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.ai-apps-name { font-size: 12px; color: var(--text-primary); }
+.ai-apps-missing { color: var(--text-muted); font-size: 11px; }
+
+.ai-apps-btn {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 3px 12px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  min-width: 86px;
+}
+
+.ai-apps-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--border-active);
+}
+
+.ai-apps-btn--on {
+  background: var(--accent-green);
+  color: var(--bg-primary);
+  border-color: var(--accent-green);
+}
+
+.ai-apps-btn:disabled { opacity: 0.45; cursor: default; }
+
+.ai-apps-error {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--accent-red);
+}
+
 .about-update {
   margin: 14px 0 4px;
   padding-top: 14px;

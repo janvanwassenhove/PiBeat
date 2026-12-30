@@ -1,0 +1,23 @@
+[package]
+name = "pibeat-mcp"
+version = "0.4.0"
+description = "MCP server that lets Claude, Codex or Antigravity drive a running PiBeat"
+edition = "2021"
+publish = false
+
+# Deliberately its own crate rather than a second binary in the app crate.
+# Anything under src-tauri/src/bin is a binary target, Tauri's bundler picks a
+# binary from that set, and v0.3.0 shipped the wrong one. Keeping this
+# separate leaves the app with exactly one binary — see the
+# crate_ships_exactly_one_binary test.
+[[bin]]
+name = "pibeat-mcp"
+path = "src/main.rs"
+
+[dependencies]
+rmcp = { version = "3", features = ["server", "transport-io", "macros"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
+ureq = { version = "3.3.0", features = ["json"] }
