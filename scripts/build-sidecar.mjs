@@ -40,10 +40,22 @@ const target = process.env.SIDECAR_TARGET || hostTriple();
 mkdirSync(outDir, { recursive: true });
 
 if (target === 'universal-apple-darwin') {
-  const arm = buildFor('aarch64-apple-darwin');
-  const intel = buildFor('x86_64-apple-darwin');
+  // A universal build compiles each architecture separately, and each of
+  // those compilations resolves externalBin against its OWN triple — the
+  // build script fails with "resource path binaries/pibeat-mcp-
+  // aarch64-apple-darwin doesn't exist" if only the lipo'd file is there.
+  // So write all three: one per architecture for the per-arch builds, and
+  // the universal one for the bundling step.
+  const arches = ['aarch64-apple-darwin', 'x86_64-apple-darwin'];
+  const built = arches.map((arch) => {
+    const path = buildFor(arch);
+    const staged = join(outDir, `pibeat-mcp-${arch}`);
+    copyFileSync(path, staged);
+    console.log(`sidecar: ${staged}`);
+    return path;
+  });
   const dest = join(outDir, 'pibeat-mcp-universal-apple-darwin');
-  run('lipo', ['-create', '-output', dest, arm, intel]);
+  run('lipo', ['-create', '-output', dest, ...built]);
   console.log(`sidecar: ${dest} (universal)`);
 } else {
   const built = buildFor(target);
@@ -53,4 +65,18 @@ if (target === 'universal-apple-darwin') {
   console.log(`sidecar: ${dest}`);
 }
 
-if (!existsSync(outDir)) throw new Error('sidecar was not produced');
+// Fail here rather than three minutes into a Rust build with a message about
+// a missing resource path.
+const expected =
+  target === 'universal-apple-darwin'
+    ? [
+        'pibeat-mcp-aarch64-apple-darwin',
+        'pibeat-mcp-x86_64-apple-darwin',
+        'pibeat-mcp-universal-apple-darwin',
+      ]
+    : [`pibeat-mcp-${target}${target.includes('windows') ? '.exe' : ''}`];
+for (const name of expected) {
+  if (!existsSync(join(outDir, name))) {
+    throw new Error(`sidecar ${name} was not produced`);
+  }
+}
