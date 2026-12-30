@@ -16,8 +16,12 @@ changes what is in your editor.
 
 ## Connect
 
-Open PiBeat, click the logo to open **About**, and press **Connect** next to
-your AI app. Quit that app completely, start it again, and it is ready.
+In PiBeat, click the **robot icon** in the toolbar to open the Agent panel,
+then the **gear** for AI Settings. **Use your own AI subscription** is at the
+top, above the API keys. Press **Connect** next to your AI app, quit that app
+completely, start it again, and it is ready.
+
+The same panel is in **About** (click the PiBeat logo) if you prefer it there.
 
 The button adds one `pibeat` entry to that app's own settings file and keeps a
 backup next to it (`*.pibeat-backup`). Disconnect removes the entry. A settings
@@ -78,6 +82,20 @@ could write code but never play it, which is most of the point of PiBeat.
 The cost is that PiBeat has to be running. A tool called while it is shut
 returns *"PiBeat is not running, or no AI app is connected in its Settings"*,
 which is something you can act on.
+
+## When a connected app says PiBeat is not running
+
+PiBeat reopens the bridge at launch whenever an AI app is connected, so
+connecting once is enough — you do not have to press Connect again after a
+restart. If a tool still reports PiBeat as shut while it is open:
+
+1. **Restart the AI app completely.** Claude Desktop in particular keeps
+   running in the tray or menu bar; quitting the window is not enough. The AI
+   app only reads its MCP config at startup.
+2. **Check Settings > About** — if the button next to your app says *Connect*
+   rather than *Disconnect*, the entry is not there.
+3. **Check you connected in the same PiBeat** you are running. A development
+   build and an installed build keep separate config folders.
 
 ## Development copy
 
