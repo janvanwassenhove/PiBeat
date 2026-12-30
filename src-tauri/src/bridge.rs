@@ -403,4 +403,39 @@ mod tests {
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn a_new_run_replaces_the_previous_runs_endpoint_file() {
+        // PiBeat quitting does not remove our entry from the AI app's
+        // settings, so the next time the AI app starts pibeat-mcp it reads
+        // this file. If it still held the previous run's port and token, the
+        // MCP process would knock on a dead port and report PiBeat as shut
+        // while it is open on screen. Reopening the bridge has to overwrite
+        // the file, not leave the old one standing.
+        let dir = std::env::temp_dir().join(format!("pibeat-bridge-restart-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+
+        write_endpoint_file(&dir, 48_700, "token-from-the-previous-run").expect("first run");
+        write_endpoint_file(&dir, 48_713, "token-from-this-run").expect("second run");
+
+        let raw = std::fs::read_to_string(endpoint_file(&dir)).expect("read back");
+        let value: serde_json::Value = serde_json::from_str(&raw).expect("parse");
+        assert_eq!(value["port"], 48_713, "the MCP process would use a dead port");
+        assert_eq!(
+            value["token"], "token-from-this-run",
+            "the MCP process would present a token this run does not accept"
+        );
+
+        // And the token the previous run issued must no longer be accepted,
+        // or a stale copy of it would still open the bridge.
+        let state = BridgeState::default();
+        *state.token.lock() = "token-from-this-run".to_string();
+        state.running.store(true, Ordering::SeqCst);
+        assert!(
+            authorise(&state.token(), Some("token-from-the-previous-run")).is_err(),
+            "a token from an earlier run was still accepted"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

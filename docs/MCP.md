@@ -79,6 +79,20 @@ The cost is that PiBeat has to be running. A tool called while it is shut
 returns *"PiBeat is not running, or no AI app is connected in its Settings"*,
 which is something you can act on.
 
+## When a connected app says PiBeat is not running
+
+PiBeat reopens the bridge at launch whenever an AI app is connected, so
+connecting once is enough — you do not have to press Connect again after a
+restart. If a tool still reports PiBeat as shut while it is open:
+
+1. **Restart the AI app completely.** Claude Desktop in particular keeps
+   running in the tray or menu bar; quitting the window is not enough. The AI
+   app only reads its MCP config at startup.
+2. **Check Settings > About** — if the button next to your app says *Connect*
+   rather than *Disconnect*, the entry is not there.
+3. **Check you connected in the same PiBeat** you are running. A development
+   build and an installed build keep separate config folders.
+
 ## Development copy
 
 The Connect button records which PiBeat you pressed it in

@@ -4171,6 +4171,43 @@ pub fn run() {
                 spawn_update_checker(app.handle().clone(), update_state);
             }
 
+            // Re-open the MCP bridge if an AI app was connected in an earlier
+            // run. Connecting writes our entry into that app's own settings,
+            // which survives a restart — so the AI app will happily start
+            // pibeat-mcp again, and pibeat-mcp reads bridge.json to find us.
+            // Without this, that file still holds the port and token of the
+            // run that wrote it, nothing is listening there, and every tool
+            // reports PiBeat as shut while it is plainly open on screen.
+            //
+            // On a background thread: deciding whether Claude Code is
+            // connected shells out to `claude mcp list`, which is not
+            // something to make the window wait for.
+            {
+                use tauri::Manager;
+                let handle = app.handle().clone();
+                let app_state = app.state::<Arc<AppState>>().inner().clone();
+                let bridge_state = app.state::<Arc<BridgeState>>().inner().clone();
+                std::thread::spawn(move || {
+                    let Ok(config_dir) = ai_connect::config_dir(&handle) else {
+                        return;
+                    };
+                    if ai_connect::status().iter().any(|(_, _, connected)| *connected) {
+                        let for_handler = handle.clone();
+                        let state = Arc::clone(&app_state);
+                        let bridge = Arc::clone(&bridge_state);
+                        if let Err(e) = bridge::start(bridge_state, config_dir, move |req| {
+                            handle_bridge_request(req, &for_handler, &state, &bridge)
+                        }) {
+                            crate::trace!("could not reopen the MCP bridge: {e}");
+                        }
+                    } else {
+                        // Nothing is connected, so leave no endpoint file
+                        // claiming otherwise.
+                        bridge::clear_endpoint_file(&config_dir);
+                    }
+                });
+            }
+
             // Register global shortcuts individually so one failure doesn't block others
             {
                 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
