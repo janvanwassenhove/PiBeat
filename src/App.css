@@ -5226,6 +5226,29 @@ body {
   margin-bottom: 20px;
 }
 
+.agent-welcome-link {
+  background: none;
+  border: none;
+  margin: 10px auto 0;
+  display: block;
+  max-width: 280px;
+  color: var(--accent-green);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.agent-welcome-link:hover { color: var(--text-primary); }
+
+.settings-section--divided {
+  border-top: 1px solid var(--border-color);
+  padding-top: 14px;
+}
+
 /* ── AI apps (Settings > About) ────────────────────────────────────────── */
 .about-section {
   margin: 14px 0 4px;

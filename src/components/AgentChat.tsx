@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { FaTimes, FaPaperPlane, FaCode, FaMagic, FaTrash, FaPlus, FaCog, FaMusic, FaInfoCircle, FaLightbulb } from 'react-icons/fa';
 import { reactiveAgentProcess, setStoredApiKey, getApiKey, AVAILABLE_MODELS, LLMProvider, ModelId } from '../llm';
 import DetachablePanel from './DetachablePanel';
+import AiAppsPanel from './AiAppsPanel';
 
 const AgentChat: React.FC = () => {
   const {
@@ -373,6 +374,15 @@ const AgentChat: React.FC = () => {
               I know Sonic Pi inside and out. Ask me to generate beats, 
               refactor your code, explain syntax, or suggest improvements.
             </p>
+            {/* The one place a user looking for "can I use my Claude
+                subscription instead of an API key?" will actually look. */}
+            <button
+              className="agent-welcome-link"
+              onClick={() => setShowSettings(true)}
+            >
+              Or drive PiBeat from Claude, ChatGPT or Antigravity instead —
+              no API key
+            </button>
             <div className="agent-quick-actions">
               {quickActions.map((action, i) => (
                 <button
@@ -523,13 +533,17 @@ const SettingsModal: React.FC<{
     <div className="agent-settings-overlay" onClick={onClose}>
       <div className="agent-settings-modal" onClick={(e) => e.stopPropagation()}>
         <div className="agent-settings-header">
-          <h3><FaCog /> LLM Settings</h3>
+          <h3><FaCog /> AI Settings</h3>
           <button className="close-btn" onClick={onClose}>
             <FaTimes />
           </button>
         </div>
         <div className="agent-settings-content">
           <div className="settings-section">
+            <label>Use your own AI subscription</label>
+            <AiAppsPanel />
+          </div>
+          <div className="settings-section settings-section--divided">
             <label>OpenAI API Key</label>
             <input
               type="password"

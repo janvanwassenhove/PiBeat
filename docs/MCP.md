@@ -16,8 +16,12 @@ changes what is in your editor.
 
 ## Connect
 
-Open PiBeat, click the logo to open **About**, and press **Connect** next to
-your AI app. Quit that app completely, start it again, and it is ready.
+In PiBeat, click the **robot icon** in the toolbar to open the Agent panel,
+then the **gear** for AI Settings. **Use your own AI subscription** is at the
+top, above the API keys. Press **Connect** next to your AI app, quit that app
+completely, start it again, and it is ready.
+
+The same panel is in **About** (click the PiBeat logo) if you prefer it there.
 
 The button adds one `pibeat` entry to that app's own settings file and keeps a
 backup next to it (`*.pibeat-backup`). Disconnect removes the entry. A settings
