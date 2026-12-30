@@ -48,12 +48,18 @@ jobs:
           - os: windows-latest
             platform: windows
             args: ''
+            # Empty means the sidecar script uses this runner's host triple.
+            sidecar: ''
           - os: macos-latest
             platform: macos
             args: '--target universal-apple-darwin'
+            # The app is universal, so the sidecar beside it must be too, or
+            # the bundler has nothing to ship for one of the two architectures.
+            sidecar: 'universal-apple-darwin'
           - os: ubuntu-22.04
             platform: linux
             args: ''
+            sidecar: ''
 
     runs-on: ${{ matrix.os }}
 
@@ -100,6 +106,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Read by scripts/build-sidecar.mjs, which beforeBuildCommand runs.
+          SIDECAR_TARGET: ${{ matrix.sidecar }}
         with:
           tagName: ${{ needs.resolve-tag.outputs.tag }}
           releaseName: 'PiBeat ${{ needs.resolve-tag.outputs.tag }}'

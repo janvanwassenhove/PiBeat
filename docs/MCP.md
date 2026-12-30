@@ -99,3 +99,14 @@ and stop audio, read the log.
 **Cannot:** read your API keys or settings, delete buffers or files, reach
 anything outside PiBeat, or do any of the above while PiBeat is closed or no
 app is connected.
+
+## How it ships
+
+`pibeat-mcp` is a Tauri `externalBin`, so the bundler installs it next to the
+PiBeat executable — which is where `ai_connect::mcp_executable()` looks. The
+sidecar is built by `scripts/build-sidecar.mjs`, which `beforeBuildCommand`
+runs, so a normal `npm run tauri build` produces it. On macOS the app is
+universal, so the sidecar is lipo'd from both architectures.
+
+If you build the Rust side alone and the Connect buttons stay disabled, run
+`npm run build:sidecar` once.
