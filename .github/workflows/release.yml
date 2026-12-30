@@ -50,7 +50,15 @@ jobs:
             args: ''
             # Empty means the sidecar script uses this runner's host triple.
             sidecar: ''
-          - os: macos-latest
+          # macos-latest is arm64, and GitHub's own annotation on the v0.4.0
+          # build was "the job was not acquired by Runner of type hosted" plus
+          # "due to capacity constraints, jobs targeting macOS arm64 runners
+          # may experience longer queue times" — two attempts, exactly 15
+          # minutes each, no runner ever assigned. The Intel pool is a
+          # separate one. The bundle is unchanged: the app is built universal
+          # from both rustup targets either way, and so is the sidecar.
+          # macos-13 is retired (Dec 2025); macos-15-intel replaces it.
+          - os: macos-15-intel
             platform: macos
             args: '--target universal-apple-darwin'
             # The app is universal, so the sidecar beside it must be too, or
